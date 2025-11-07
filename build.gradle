@@ -1,0 +1,82 @@
+plugins {
+    id 'java'
+    id 'org.springframework.boot' version '3.5.4'
+    id 'io.spring.dependency-management' version '1.1.6'
+    id 'com.google.cloud.tools.jib' version '3.4.5'
+}
+
+group = 'com.ipas'
+version = '0.0.1-SNAPSHOT'
+description = 'IPAS Backend Development'
+
+java {
+    sourceCompatibility = JavaVersion.VERSION_21
+}
+
+repositories {
+    mavenCentral()
+}
+
+dependencies {
+    implementation 'org.springframework.boot:spring-boot-starter-data-jpa'
+    implementation 'org.springframework.boot:spring-boot-starter-oauth2-resource-server'
+    implementation 'org.springframework.boot:spring-boot-starter-security'
+    implementation 'org.springframework.boot:spring-boot-starter-web'
+    runtimeOnly 'org.postgresql:postgresql'
+    compileOnly 'org.projectlombok:lombok'
+    annotationProcessor 'org.projectlombok:lombok'
+
+    implementation 'org.springdoc:springdoc-openapi-starter-webmvc-ui:2.8.9'
+    implementation 'org.springframework.boot:spring-boot-starter-validation'
+    implementation 'org.hibernate.validator:hibernate-validator'
+    implementation 'org.springframework.boot:spring-boot-starter-actuator'
+    implementation 'software.amazon.awssdk:cognitoidentityprovider:2.32.18'
+    implementation("software.amazon.awssdk:s3:2.32.21")
+    implementation("org.liquibase:liquibase-core:4.21.0")
+
+    implementation 'org.hibernate.orm:hibernate-core:6.5.2.Final'
+    implementation 'jakarta.persistence:jakarta.persistence-api:3.1.0'
+    // https://mvnrepository.com/artifact/io.hypersistence/hypersistence-utils-hibernate-63
+    implementation("io.hypersistence:hypersistence-utils-hibernate-63:3.10.3")
+    implementation("org.mapstruct:mapstruct:1.6.3")
+    annotationProcessor("org.mapstruct:mapstruct-processor:1.6.3")
+
+    testImplementation 'org.springframework.boot:spring-boot-starter-test'
+    testImplementation 'org.springframework.security:spring-security-test'
+    testImplementation 'org.mockito:mockito-junit-jupiter'
+    testImplementation 'org.testcontainers:testcontainers'
+    testImplementation 'org.testcontainers:junit-jupiter'
+    testImplementation("org.testcontainers:postgresql:1.21.3")
+    testImplementation "org.springframework.boot:spring-boot-testcontainers"
+    testImplementation 'org.assertj:assertj-core'
+}
+
+def activeProfile = project.findProperty('profile') ?: 'dev'
+
+jib {
+    to {
+        image = (project.findProperty('jib.to.image') ?: "")
+        tags = (project.findProperty('jib.to.tags') ?: "")
+                .split(",")
+                .findAll { it } // removes empty strings
+    }
+    container {
+        ports = ['8080']
+    }
+}
+
+tasks.withType(JavaCompile).configureEach {
+    options.encoding = 'UTF-8'
+}
+
+test {
+    useJUnitPlatform()
+}
+
+tasks.register('integrationTest', Test) {
+    useJUnitPlatform()
+    shouldRunAfter test
+}
+
+
+check.dependsOn tasks.named('integrationTest')

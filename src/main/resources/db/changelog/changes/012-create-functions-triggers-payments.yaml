@@ -1,0 +1,31 @@
+databaseChangeLog:
+  - changeSet:
+      id: 012-create-function-trigger-payments
+      author: manomit
+      runOnChange: true
+      changes:
+        - sqlFile:
+            path: db/changelog/sql/012-create-functions-triggers-payments.sql
+            relativeToChangelogFile: false
+            splitStatements: false
+            stripComments: false
+  - changeSet:
+      id: 028-alter-constraint-for-payment
+      author: manomit
+      runOnChange: true
+      changes:
+        - sqlFile:
+            path: db/changelog/sql/028-alter-constraint-for-payment.sql
+            relativeToChangelogFile: false
+            splitStatements: false
+            stripComments: false
+  - changeSet:
+      id: 029-add-field-for-payment
+      author: manomit
+      runOnChange: true
+      changes:
+        - sqlFile:
+            path: db/changelog/sql/029-add-field-for-payment.sql
+            relativeToChangelogFile: false
+            splitStatements: false
+            stripComments: false

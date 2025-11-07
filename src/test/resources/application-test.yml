@@ -1,0 +1,39 @@
+spring:
+  datasource:
+    url: jdbc:postgresql://localhost:5432/test
+    username: test
+    password: test
+    driver-class-name: org.postgresql.Driver
+  liquibase:
+    enabled: false
+
+  jpa:
+    database-platform: org.hibernate.dialect.PostgreSQLDialect
+    hibernate:
+      ddl-auto: update
+    show-sql: true
+
+  main:
+    allow-bean-definition-overriding: true
+
+  security:
+    oauth2:
+      resourceserver:
+        jwt:
+          jwk-set-uri: http://localhost:8080/.well-known/jwks.json
+
+aws:
+  s3:
+    bucket: ""
+    region: ""
+  profile: default
+  region: ""
+  cognito:
+    issuer: ""
+    user-pool-id: ""
+    app-client-id: ""
+    region: "test"
+  endpoint: ""
+
+server:
+  port: 0  # Let Spring Boot pick a random port during tests

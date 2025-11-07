@@ -1,0 +1,62 @@
+databaseChangeLog:
+  - changeSet:
+      id: 009-create-function-trigger-claims
+      author: manomit
+      runOnChange: true
+      changes:
+        - sqlFile:
+            path: db/changelog/sql/009-create-functions-triggers-claims.sql
+            relativeToChangelogFile: false
+            splitStatements: false
+            stripComments: false
+  - changeSet:
+      id: 023-add-remove-fields-from-claims
+      author: manomit
+      runOnChange: true
+      changes:
+        - sqlFile:
+            path: db/changelog/sql/023-add-remove-fields-from-claims.sql
+            relativeToChangelogFile: false
+            splitStatements: false
+            stripComments: false
+  - changeSet:
+      id: 024-alter-fields-from-claims
+      author: manomit
+      runOnChange: true
+      changes:
+        - sqlFile:
+            path: db/changelog/sql/024-alter-fields-from-claims.sql
+            relativeToChangelogFile: false
+            splitStatements: false
+            stripComments: false
+  - changeSet:
+      id: 025-alter-fields-from-claims
+      author: manomit
+      runOnChange: true
+      changes:
+        - sqlFile:
+            path: db/changelog/sql/025-alter-fields-from-claims.sql
+            relativeToChangelogFile: false
+            splitStatements: false
+            stripComments: false
+
+  - changeSet:
+      id: 026-add-fields-from-claims
+      author: manomit
+      runOnChange: true
+      changes:
+        - sqlFile:
+            path: db/changelog/sql/026-add-fields-from-claims.sql
+            relativeToChangelogFile: false
+            splitStatements: false
+            stripComments: false
+  - changeSet:
+      id: 027-add-sequence-for-claims
+      author: manomit
+      runOnChange: true
+      changes:
+        - sqlFile:
+            path: db/changelog/sql/027-add-sequence-for-claims.sql
+            relativeToChangelogFile: false
+            splitStatements: false
+            stripComments: false

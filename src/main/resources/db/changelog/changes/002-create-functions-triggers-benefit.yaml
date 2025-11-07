@@ -1,0 +1,11 @@
+databaseChangeLog:
+  - changeSet:
+      id: 002-create-function-trigger-benefit
+      author: manomit
+      runOnChange: true
+      changes:
+        - sqlFile:
+            path: db/changelog/sql/002-create-functions-triggers-benefit.sql
+            relativeToChangelogFile: false
+            splitStatements: false
+            stripComments: false

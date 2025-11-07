@@ -1,0 +1,56 @@
+---
+server:
+  servlet:
+    context-path: /
+  forward-headers-strategy: framework
+spring:
+  application:
+    name: ipas-backend
+  threads:
+    virtual:
+      enabled: true
+  datasource:
+    driver-class-name: ${DB_DRIVER}
+    url: ${DB_URL}
+    username: ${DB_USERNAME}
+    password: ${DB_PASSWORD}
+  jpa:
+    hibernate:
+      ddl-auto: none
+      naming:
+        physical-strategy: com.ipas.backend.config.SnakeCaseNamingStrategy
+    properties:
+      hibernate:
+        format_sql: true
+    open-in-view: false
+    show-sql: true
+  liquibase:
+    change-log: classpath:db/changelog/db.changelog-master.yaml
+    enabled: true
+  security:
+    oauth2:
+      resourceserver:
+        jwt:
+          jwk-set-uri: https://cognito-idp.${AWS_REGION}.amazonaws.com/${AWS_COGNITO_USER_POOL_ID}/.well-known/jwks.json
+aws:
+  s3:
+    bucket: ${AWS_COMMON_S3_BUCKET}
+    folder: ${AWS_COMMON_S3_BUCKET_FOLDER}
+    region: ${AWS_REGION}
+  cognito:
+    issuer: https://cognito-idp.${AWS_REGION}.amazonaws.com/${AWS_COGNITO_USER_POOL_ID}
+    region: ${AWS_REGION}
+    userPoolId: ${AWS_COGNITO_USER_POOL_ID}
+    appClientId: ${AWS_COGNITO_APP_CLIENT_ID}
+logging:
+  level:
+    root: INFO
+    com.ipas.backend: DEBUG
+springdoc:
+  api-docs:
+    path: /v3/api-docs
+  swagger-ui:
+    path: /swagger-ui.html
+    operationsSorter: method
+    tagsSorter: alpha
+

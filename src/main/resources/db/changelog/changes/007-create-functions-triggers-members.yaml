@@ -1,0 +1,11 @@
+databaseChangeLog:
+  - changeSet:
+      id: 007-create-function-trigger-members
+      author: manomit
+      runOnChange: true
+      changes:
+        - sqlFile:
+            path: db/changelog/sql/007-create-functions-triggers-members.sql
+            relativeToChangelogFile: false
+            splitStatements: false
+            stripComments: false

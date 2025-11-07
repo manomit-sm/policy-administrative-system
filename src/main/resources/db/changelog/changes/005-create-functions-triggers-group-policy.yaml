@@ -1,0 +1,31 @@
+databaseChangeLog:
+  - changeSet:
+      id: 005-create-function-trigger-group-policy
+      author: manomit
+      runOnChange: true
+      changes:
+        - sqlFile:
+            path: db/changelog/sql/005-create-functions-triggers-group-policy.sql
+            relativeToChangelogFile: false
+            splitStatements: false
+            stripComments: false
+  - changeSet:
+      id: 019-alter-group-policy-date-fields
+      author: manomit
+      runOnChange: true
+      changes:
+        - sqlFile:
+            path: db/changelog/sql/019-alter-group-policy-date-fields.sql
+            relativeToChangelogFile: false
+            splitStatements: false
+            stripComments: false
+  - changeSet:
+      id: 035-add-sequence-for-policy-number-for-group-policy
+      author: manomit
+      runOnChange: true
+      changes:
+        - sqlFile:
+            path: db/changelog/sql/035-add-sequence-for-policy-number-for-group-policy.sql
+            relativeToChangelogFile: false
+            splitStatements: false
+            stripComments: false

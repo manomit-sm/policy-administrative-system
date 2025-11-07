@@ -1,0 +1,21 @@
+databaseChangeLog:
+  - changeSet:
+      id: 015-create-function-trigger-refund
+      author: manomit
+      runOnChange: true
+      changes:
+        - sqlFile:
+            path: db/changelog/sql/015-create-functions-triggers-refund.sql
+            relativeToChangelogFile: false
+            splitStatements: false
+            stripComments: false
+  - changeSet:
+      id: 034-add-status-fields-for-refund
+      author: manomit
+      runOnChange: true
+      changes:
+        - sqlFile:
+            path: db/changelog/sql/034-add-status-fields-for-refund.sql
+            relativeToChangelogFile: false
+            splitStatements: false
+            stripComments: false

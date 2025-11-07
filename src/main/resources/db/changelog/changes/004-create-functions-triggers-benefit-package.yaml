@@ -1,0 +1,41 @@
+databaseChangeLog:
+  - changeSet:
+      id: 004-create-function-trigger-benefit-package
+      author: manomit
+      runOnChange: true
+      changes:
+        - sqlFile:
+            path: db/changelog/sql/004-create-functions-triggers-benefit-package.sql
+            relativeToChangelogFile: false
+            splitStatements: false
+            stripComments: false
+  - changeSet:
+      id: 016-alter-benefit-package-coverage-type-to-benefit-tier
+      author: manomit
+      runOnChange: true
+      changes:
+        - sqlFile:
+            path: db/changelog/sql/016-alter-benefit-package-coverage-type-to-benefit-tier.sql
+            relativeToChangelogFile: false
+            splitStatements: false
+            stripComments: false
+  - changeSet:
+      id: 017-alter-benefit-package-other-fields
+      author: manomit
+      runOnChange: true
+      changes:
+        - sqlFile:
+            path: db/changelog/sql/017-alter-benefit-package-other-fields.sql
+            relativeToChangelogFile: false
+            splitStatements: false
+            stripComments: false
+  - changeSet:
+      id: 018-alter-benefit-package-name-fields
+      author: manomit
+      runOnChange: true
+      changes:
+        - sqlFile:
+            path: db/changelog/sql/018-alter-benefit-package-name-fields.sql
+            relativeToChangelogFile: false
+            splitStatements: false
+            stripComments: false

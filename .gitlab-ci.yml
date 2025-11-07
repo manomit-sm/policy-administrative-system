@@ -1,0 +1,204 @@
+image: registry.gitlab.com/gitlab-org/cloud-deploy/aws-base:latest
+
+stages:
+  - build
+  - push
+  - deploy
+  - start
+  - stop
+
+variables:
+  IMAGE_TAG: "$CI_COMMIT_SHORT_SHA"
+  ECR_IMAGE: "$ECR_REGISTRY/$ECR_REPO:$CI_COMMIT_SHORT_SHA"
+
+.connect_to_aws:
+  id_tokens:
+    GITLAB_OIDC_TOKEN:
+      aud: https://gitlab.com
+  before_script:
+    - echo "🔐 Connecting to AWS via OIDC..."
+    - |
+      aws_sts_output=$(aws sts assume-role-with-web-identity \
+        --role-arn "${AWS_ROLE_ARN}" \
+        --role-session-name "GitLabRunner-${CI_PROJECT_ID}-${CI_PIPELINE_ID}" \
+        --web-identity-token "${GITLAB_OIDC_TOKEN}" \
+        --duration-seconds 3600 \
+        --query 'Credentials.[AccessKeyId,SecretAccessKey,SessionToken]' \
+        --output text)
+    - export $(printf "AWS_ACCESS_KEY_ID=%s AWS_SECRET_ACCESS_KEY=%s AWS_SESSION_TOKEN=%s" $aws_sts_output)
+    - echo "✅ AWS credentials set"
+
+build:
+  image: gradle:8-jdk21
+  stage: build
+  script:
+    - ./gradlew clean test bootJar
+
+push:
+  extends: .connect_to_aws
+  stage: push
+  script:
+    - apt-get update && apt-get install -y openjdk-21-jdk unzip curl amazon-ecr-credential-helper
+    - export JAVA_HOME="/usr/lib/jvm/java-21-openjdk-amd64"
+    - export PATH="$JAVA_HOME/bin:$PATH"
+    - docker-credential-ecr-login version
+
+    - mkdir -p ~/.docker
+    - |
+      echo '{
+        "credHelpers": {
+          "'$ECR_REGISTRY'": "ecr-login"
+        }
+      }' > ~/.docker/config.json
+
+    - ./gradlew jib -Pjib.to.image="${ECR_IMAGE}" -Pjib.to.tags="latest"
+  only:
+    - main
+
+.deploy-to-ecs-template:
+  extends: .connect_to_aws
+  script:
+    - |
+      echo "🚀 Deploying to ECS environment: $CI_ENVIRONMENT_NAME"
+
+      ECS_CLUSTER_VAR=$(echo "${CI_ENVIRONMENT_NAME^^}_ECS_CLUSTER")
+      ECS_SERVICE_VAR=$(echo "${CI_ENVIRONMENT_NAME^^}_ECS_SERVICE")
+      ECS_TASK_DEF_VAR=$(echo "${CI_ENVIRONMENT_NAME^^}_ECS_TASK_DEFINITION")
+      DESIRED_COUNT_VAR=$(echo "${CI_ENVIRONMENT_NAME^^}_DESIRED_COUNT")
+
+      ECS_CLUSTER="${!ECS_CLUSTER_VAR}"
+      ECS_SERVICE="${!ECS_SERVICE_VAR}"
+      ECS_TASK_DEFINITION="${!ECS_TASK_DEF_VAR}"
+      DESIRED_COUNT="${!DESIRED_COUNT_VAR:-1}"  # default to 1 if unset
+
+      echo "Using ECS_CLUSTER=$ECS_CLUSTER"
+      echo "Using ECS_SERVICE=$ECS_SERVICE"
+      echo "Using ECS_TASK_DEFINITION=$ECS_TASK_DEFINITION"
+      echo "Using DESIRED_COUNT=$DESIRED_COUNT"
+
+      echo "🔍 Fetching current task definition..."
+      aws ecs describe-task-definition --task-definition "$ECS_TASK_DEFINITION" --query 'taskDefinition' --output json > current-task-def.json
+
+      echo "📝 Creating new task definition revision with image $ECR_IMAGE"
+      jq --arg IMAGE "$ECR_IMAGE" '
+        del(
+          .status,
+          .revision,
+          .taskDefinitionArn,
+          .requiresAttributes,
+          .compatibilities,
+          .registeredAt,
+          .registeredBy
+        ) |
+        .containerDefinitions[0].image = $IMAGE
+      ' current-task-def.json > new-task-def.json
+
+      REVISION_ARN=$(aws ecs register-task-definition --cli-input-json file://new-task-def.json --query 'taskDefinition.taskDefinitionArn' --output text)
+
+      echo "🔄 Updating ECS service with desired count $DESIRED_COUNT..."
+      aws ecs update-service --cluster "$ECS_CLUSTER" --service "$ECS_SERVICE" --task-definition "$REVISION_ARN" --desired-count "$DESIRED_COUNT" --force-new-deployment
+
+      echo "✅ Deployment triggered for $ECS_SERVICE in $ECS_CLUSTER"
+
+deploy-to-staging:
+  stage: deploy
+  extends: .deploy-to-ecs-template
+  environment:
+    name: staging
+    url: https://claims.staging.api.icebolethu.co.za
+  only:
+    - main
+  needs:
+    - push
+
+deploy-to-production:
+  stage: deploy
+  extends: .deploy-to-ecs-template
+  environment:
+    name: production
+    url: https://claims.api.icebolethu.co.za
+  when: manual
+  only:
+    - main
+  needs:
+    - deploy-to-staging
+
+.start-environment:
+  extends: .connect_to_aws
+  stage: start
+  script:
+    - |
+      echo "🟢 Starting environment: $CI_ENVIRONMENT_NAME"
+
+      ECS_CLUSTER_VAR=$(echo "${CI_ENVIRONMENT_NAME^^}_ECS_CLUSTER")
+      ECS_SERVICE_VAR=$(echo "${CI_ENVIRONMENT_NAME^^}_ECS_SERVICE")
+      DESIRED_COUNT_VAR=$(echo "${CI_ENVIRONMENT_NAME^^}_DESIRED_COUNT")
+
+      ECS_CLUSTER="${!ECS_CLUSTER_VAR}"
+      ECS_SERVICE="${!ECS_SERVICE_VAR}"
+      DESIRED_COUNT="${!DESIRED_COUNT_VAR:-1}"
+
+      echo "Using ECS_CLUSTER=$ECS_CLUSTER"
+      echo "Using ECS_SERVICE=$ECS_SERVICE"
+      echo "Setting desired count to $DESIRED_COUNT"
+
+      aws ecs update-service --cluster "$ECS_CLUSTER" --service "$ECS_SERVICE" --desired-count "$DESIRED_COUNT"
+
+      echo "✅ Started $CI_ENVIRONMENT_NAME"
+
+.stop-environment:
+  extends: .connect_to_aws
+  stage: stop
+  script:
+    - |
+      echo "🔴 Stopping environment: $CI_ENVIRONMENT_NAME"
+
+      ECS_CLUSTER_VAR=$(echo "${CI_ENVIRONMENT_NAME^^}_ECS_CLUSTER")
+      ECS_SERVICE_VAR=$(echo "${CI_ENVIRONMENT_NAME^^}_ECS_SERVICE")
+
+      ECS_CLUSTER="${!ECS_CLUSTER_VAR}"
+      ECS_SERVICE="${!ECS_SERVICE_VAR}"
+
+      echo "Using ECS_CLUSTER=$ECS_CLUSTER"
+      echo "Using ECS_SERVICE=$ECS_SERVICE"
+
+      aws ecs update-service --cluster "$ECS_CLUSTER" --service "$ECS_SERVICE" --desired-count 0
+
+      echo "✅ Stopped $CI_ENVIRONMENT_NAME"
+
+start-staging:
+  extends: .start-environment
+  environment:
+    name: staging
+    action: start
+  when: manual
+  variables:
+    CI_ENVIRONMENT_NAME: staging
+
+stop-staging:
+  extends: .stop-environment
+  environment:
+    name: staging
+    action: stop
+  when: manual
+  variables:
+    CI_ENVIRONMENT_NAME: staging
+
+start-production:
+  extends: .start-environment
+  environment:
+    name: production
+    action: start
+  when: manual
+  variables:
+    CI_ENVIRONMENT_NAME: production
+
+stop-production:
+  extends: .stop-environment
+  environment:
+    name: production
+    action: stop
+  when: manual
+  variables:
+    CI_ENVIRONMENT_NAME: production
+

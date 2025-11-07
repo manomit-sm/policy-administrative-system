@@ -1,0 +1,11 @@
+databaseChangeLog:
+  - changeSet:
+      id: 001-create-function-trigger-product-type
+      author: manomit
+      runOnChange: true
+      changes:
+        - sqlFile:
+            path: db/changelog/sql/001-create-functions-triggers-product-type.sql
+            relativeToChangelogFile: false
+            splitStatements: false
+            stripComments: false

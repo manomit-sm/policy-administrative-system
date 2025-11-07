@@ -1,0 +1,11 @@
+databaseChangeLog:
+  - changeSet:
+      id: 010-create-function-trigger-commission
+      author: manomit
+      runOnChange: true
+      changes:
+        - sqlFile:
+            path: db/changelog/sql/010-create-functions-triggers-commission.sql
+            relativeToChangelogFile: false
+            splitStatements: false
+            stripComments: false
